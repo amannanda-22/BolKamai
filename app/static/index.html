@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0F1F">
+  <meta name="color-scheme" content="dark">
+  <title>BolKamai · Voice earnings co-pilot for delivery riders</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%232F4BFF%27/%3E%3Cstop offset=%271%27 stop-color=%27%236D4AFF%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27url(%23g)%27/%3E%3Ctext x=%2716%27 y=%2724%27 font-size=%2722%27 text-anchor=%27middle%27 fill=%27%23FFD166%27 font-family=%27sans-serif%27 font-weight=%27800%27%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/fonts.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">₹</span><div><b>Bol<span>Kamai</span></b><small data-i18n="tagline">Speak. Confirm. Know your real earnings.</small></div></div>
+  <label class="lang"><span class="sr" data-i18n="language">Language</span>
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option><option value="hi">हिन्दी</option><option value="te">తెలుగు (beta)</option>
+    </select>
+  </label>
+</header>
+
+<div class="safety" role="note"><b>!</b> <span data-i18n="safety">Use BolKamai only when you are safely stopped. Never while riding.</span></div>
+<div id="dueBanner" class="due" hidden></div>
+<div id="demoBanner" class="sampleBanner" hidden>
+  <span data-i18n="sample_note">You are looking at SAMPLE data, not real rider records.</span>
+  <button id="clearDemo" class="link" data-i18n="clear_sample">Clear sample data</button>
+</div>
+
+<main>
+  <section class="card voice" aria-labelledby="voiceH">
+    <h2 id="voiceH" class="sr">Voice entry</h2>
+    <button type="button" class="eyebrow" id="aiPill" aria-pressed="false"><i class="dot" aria-hidden="true"></i><span></span></button>
+    <p class="heroH" data-i18n="hero_h">Just say it.</p>
+    <p class="heroS" data-i18n="hero_s">Orders, petrol, waiting time. In English, हिन्दी or a mix. తెలుగు (beta).</p>
+    <p id="voiceNote" class="voiceNote" hidden aria-live="polite"></p>
+    <div class="micWrap">
+      <button id="mic" class="mic" aria-pressed="false" aria-label="Tap and speak">
+        <span class="halo" aria-hidden="true"></span><span class="halo h2" aria-hidden="true"></span><span class="halo h3" aria-hidden="true"></span>
+        <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
+      </button>
+    </div>
+    <div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="status" class="status" aria-live="polite" data-i18n="tap_to_speak">Tap and speak</div>
+    <div id="transcript" class="transcript" aria-live="polite"></div>
+    <form id="typeForm" class="typeForm" autocomplete="off">
+      <input id="typed" type="text" maxlength="300" data-i18n-ph="type_ph" placeholder="Or type here: Order 180, petrol 40">
+      <button type="submit" class="btn small" data-i18n="go">Go</button>
+    </form>
+    <div class="tryRow"><span data-i18n="try_saying">Try saying</span>
+      <div id="examples" class="chips"></div>
+    </div>
+  </section>
+
+  <section id="pending" class="card pending" hidden aria-live="polite"></section>
+  <section id="answer" class="card answer" hidden aria-live="polite"></section>
+  <section id="heard" class="card heard" hidden aria-live="polite"></section>
+  <section id="toasts" class="toasts" aria-live="polite"></section>
+
+  <section class="card shiftCard" aria-labelledby="shiftH">
+    <h2 id="shiftH" data-i18n="shift">Shift</h2>
+    <div id="shiftInfo" class="shiftInfo"></div>
+    <div class="row"><button id="startShift" class="btn" data-i18n="start_shift">Start shift</button>
+      <button id="endShift" class="btn ghost" data-i18n="end_shift">End shift</button></div>
+  </section>
+
+  <section class="card" aria-labelledby="dashH">
+    <div class="dashHead"><h2 id="dashH" data-i18n="dashboard">Dashboard</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-period="today" data-i18n="today">Today</button>
+        <button class="tab" data-period="week" data-i18n="week">7 days</button>
+        <input id="dayPick" type="date" aria-label="Pick a day">
+      </div></div>
+    <div id="includesDemo" class="tag warn" hidden data-i18n="includes_sample">Includes sample data</div>
+    <div class="kpis">
+      <div class="kpi big"><span data-i18n="net">Net earnings</span><b id="kNet">₹0</b><small id="kNetSub"></small></div>
+      <div class="kpi"><span data-i18n="gross">Gross</span><b id="kGross">₹0</b></div>
+      <div class="kpi"><span data-i18n="expenses">Expenses</span><b id="kCost">₹0</b></div>
+      <div class="kpi"><span data-i18n="per_hour">Per hour</span><b id="kHourly">–</b><small id="kHours"></small></div>
+      <div class="kpi"><span data-i18n="orders">Orders</span><b id="kOrders">0</b></div>
+      <div class="kpi"><span data-i18n="waiting">Waiting</span><b id="kWait">0 min</b></div>
+    </div>
+    <div class="target"><div class="tHead"><b data-i18n="target">Daily target</b><span id="tText"></span></div>
+      <div class="bar"><i id="tBar"></i></div>
+      <form id="targetForm" class="inline"><input id="targetIn" type="number" min="1" inputmode="numeric" placeholder="₹ 1000"><button class="btn small" data-i18n="set">Set</button></form></div>
+  </section>
+
+  <section class="card charts" aria-labelledby="chartsH">
+    <h2 id="chartsH" data-i18n="charts">Charts</h2>
+    <h3 data-i18n="last7">Last 7 days (net)</h3><div id="chartDaily" class="daily" role="img" aria-label="Net earnings by day"></div>
+    <h3 data-i18n="exp_breakdown">Expense breakdown</h3><div id="chartExp" class="hbars"></div>
+    <h3 data-i18n="platforms">Platform-wise earnings</h3><div id="chartPlat" class="hbars"></div>
+  </section>
+
+  <section class="card" aria-labelledby="recH">
+    <h2 id="recH" data-i18n="records">Records</h2>
+    <button id="addManual" class="btn ghost small" data-i18n="add_manual">+ Add entry manually</button>
+    <ul id="records" class="records"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="remH">
+    <h2 id="remH" data-i18n="reminders">Reminders</h2>
+    <ul id="remList" class="records"></ul>
+    <form id="remForm" class="grid">
+      <label><span data-i18n="rem_type">Type</span>
+        <select id="remKind"><option value="service">Bike service</option><option value="insurance">Insurance expiry</option><option value="licence">Driving licence expiry</option><option value="other">Other</option></select></label>
+      <label><span data-i18n="rem_date">Due / expiry date</span><input id="remDate" type="date" required></label>
+      <label><span data-i18n="rem_time">Remind me at</span><input id="remTime" type="time" value="09:00" required></label>
+      <label><span data-i18n="rem_lead">Start reminding</span>
+        <select id="remLead"><option value="3">3 days before</option><option value="7" selected>7 days before</option><option value="14">14 days before</option><option value="30">30 days before</option></select></label>
+      <button class="btn" data-i18n="rem_add">Add reminder</button>
+    </form>
+    <p class="hint" data-i18n="rem_hint">Reminders show here and as phone notifications while BolKamai is open in your browser.</p>
+    <button id="notifBtn" class="btn ghost small" data-i18n="notif">Allow notifications</button>
+  </section>
+
+  <section class="card" aria-labelledby="payH">
+    <h2 id="payH" data-i18n="payout">Weekly payout check</h2>
+    <form id="payForm" class="grid">
+      <label><span data-i18n="pay_amt">Payout you received (₹)</span><input id="payAmt" type="number" min="1" inputmode="numeric" required></label>
+      <label><span data-i18n="platform">Platform</span><select id="payPlat"></select></label>
+      <button class="btn" data-i18n="compare">Compare with my records</button>
+    </form>
+    <div id="payOut" class="payOut" hidden aria-live="polite"></div>
+    <p class="hint" data-i18n="pay_hint">BolKamai cannot see your platform account. It only compares with what you recorded in the last 7 days.</p>
+  </section>
+
+  <section class="card" aria-labelledby="stH">
+    <h2 id="stH" data-i18n="statement">Income statement</h2>
+    <p class="hint" data-i18n="st_hint">A self-recorded summary for your own records or to support a loan application. It is not an official income certificate.</p>
+    <div class="row">
+      <select id="stDays" aria-label="Days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
+      <a id="stView" class="btn ghost" target="_blank" rel="noopener" data-i18n="st_view">View</a>
+      <a id="stDl" class="btn" data-i18n="st_dl">Download</a>
+      <a id="stCsv" class="btn ghost" data-i18n="csv">CSV</a>
+    </div>
+  </section>
+
+  <section class="card tiny">
+    <div class="row">
+      <button id="loadDemo" class="btn ghost small" data-i18n="load_sample">Load sample data</button>
+      <button id="resetAll" class="btn danger small" data-i18n="reset">Delete all my data</button>
+      <button id="aiTest" class="btn ghost small" type="button">Test AI</button>
+    </div>
+    <p id="aiMsg" class="hint" aria-live="polite"></p>
+    <p class="hint">BolKamai is a prototype. It does not connect to Swiggy, Zomato or any payment system. Everything is stored on this server only.</p>
+  </section>
+</main>
+
+<dialog id="editDlg">
+  <form method="dialog" id="editForm" class="grid">
+    <h3 data-i18n="edit_record">Edit record</h3>
+    <label><span data-i18n="amount">Amount (₹)</span><input id="eAmt" type="number" min="1" inputmode="numeric"></label>
+    <label id="eMinWrap"><span data-i18n="minutes">Minutes</span><input id="eMin" type="number" min="1"></label>
+    <label id="eCatWrap"><span data-i18n="category">Category</span><select id="eCat"></select></label>
+    <label id="ePlatWrap"><span data-i18n="platform">Platform</span><select id="ePlat"></select></label>
+    <div class="row"><button value="save" class="btn" data-i18n="save">Save</button><button value="cancel" class="btn ghost" data-i18n="cancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<button id="fab" class="fab" type="button" aria-label="Speak" hidden>
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
+  <span data-i18n="fab">Speak</span>
+</button>
+<script src="/static/app.js"></script>
+<script src="/static/fx.js"></script>
+</body>
+</html>
